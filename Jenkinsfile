@@ -3,17 +3,22 @@ pipeline {
 
     options {
         disableConcurrentBuilds()
+        skipDefaultCheckout()
+        buildDiscarder(logRotator(numToKeepStr: '5'))
     }
 
     triggers {
         pollSCM('* * * * *')
     }
 
+    environment {
+        PROJECT_PATH = '/var/www/python_automation'
+    }
+
     stages {
         stage('Checkout') {
             steps {
-                git branch: 'main',
-                    url: 'https://github.com/subhashisneogi19/python_automation.git'
+                checkout scm
             }
         }
 
@@ -30,9 +35,10 @@ pipeline {
             steps {
                 sh '''
                     set -eu
+
                     REVISION=$(git rev-parse HEAD)
 
-                    cd /var/www/python_automation
+                    cd "$PROJECT_PATH"
 
                     test "$(git branch --show-current)" = main
                     git diff --quiet
@@ -46,6 +52,16 @@ pipeline {
                     echo "Deployment successful"
                 '''
             }
+        }
+    }
+
+    post {
+        success {
+            echo 'CI/CD Pipeline Successful'
+        }
+
+        failure {
+            echo 'CI/CD Pipeline Failed'
         }
     }
 }
